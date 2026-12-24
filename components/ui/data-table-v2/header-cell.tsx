@@ -1,9 +1,10 @@
 "use client";
 
-import { flexRender, type Header } from "@tanstack/react-table";
+import { flexRender } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Funnel, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { Header, RowData } from "@/components/ui/data-table/tanstack";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ const OPEN_ICON_CLASS = "bg-accent text-foreground ring-1 ring-border hover:bg-a
 const HOVER_ONLY_CLASS =
   "pointer-events-none text-muted-foreground opacity-0 transition-opacity duration-150 hover:text-foreground focus-visible:opacity-100 group-hover/th:pointer-events-auto group-hover/th:opacity-100 group-focus-within/th:opacity-100 motion-reduce:transition-none";
 
-type HeaderCellProps<TData> = {
+type HeaderCellProps<TData extends RowData> = {
   header: Header<TData, unknown>;
   meta: DataTableV2Column<TData> | undefined;
   pinned: false | { left: number; last: boolean };
@@ -55,7 +56,7 @@ type HeaderCellProps<TData> = {
   last?: boolean;
 };
 
-export function HeaderCell<TData>({
+export function HeaderCell<TData extends RowData>({
   header,
   meta,
   pinned,

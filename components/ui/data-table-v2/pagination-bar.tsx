@@ -1,10 +1,10 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pencil, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import type { RowData, Table } from "@/components/ui/data-table/tanstack";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +21,7 @@ import { type BulkShortcut, useBulkShortcuts } from "./bulk-shortcuts";
 import { bulkShortcutKeys, countLabel, formatNumberBr } from "./model";
 import type { DataTableV2Props, DataTableV2RowLabel } from "./types";
 
-type PaginationBarProps<TData> = {
+type PaginationBarProps<TData extends RowData> = {
   table: Table<TData>;
   placement: "top" | "bottom";
   showSelection: boolean;
@@ -46,7 +46,7 @@ function ShortcutKey({ shortcut }: { shortcut: string }) {
   );
 }
 
-export function PaginationBar<TData>({
+export function PaginationBar<TData extends RowData>({
   table,
   placement,
   showSelection,
@@ -77,7 +77,7 @@ export function PaginationBar<TData>({
     if (key) shortcuts.push({ key, disabled: custom.disabled, run: () => custom.action(originals()) });
   });
   if (keys.delete) shortcuts.push({ key: keys.delete, run: () => onBulkAction?.onDelete?.(originals()) });
-  useBulkShortcuts(barRef, shortcuts, table.getState().rowSelection, selected.length > 0);
+  useBulkShortcuts(barRef, shortcuts, table.store.state.rowSelection, selected.length > 0);
 
   return (
     <div
@@ -174,14 +174,14 @@ export function PaginationBar<TData>({
   );
 }
 
-export function InlinePagination<TData>({ table, filteredCount }: { table: Table<TData>; filteredCount?: number }) {
+export function InlinePagination<TData extends RowData>({ table, filteredCount }: { table: Table<TData>; filteredCount?: number }) {
   return <Pagination table={table} filteredRows={filteredCount ?? table.getFilteredRowModel().rows.length} />;
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200];
 
-function Pagination<TData>({ table, filteredRows }: { table: Table<TData>; filteredRows: number }) {
-  const { pageIndex, pageSize } = table.getState().pagination;
+function Pagination<TData extends RowData>({ table, filteredRows }: { table: Table<TData>; filteredRows: number }) {
+  const { pageIndex, pageSize } = table.store.state.pagination;
   const firstRow = filteredRows === 0 ? 0 : pageIndex * pageSize + 1;
   const lastRow = Math.min(filteredRows, (pageIndex + 1) * pageSize);
   const sizes = PAGE_SIZE_OPTIONS.includes(pageSize)

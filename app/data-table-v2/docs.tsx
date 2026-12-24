@@ -171,7 +171,7 @@ const columns: DataTableV2Column<Fundo>[] = [
             { name: "total", type: '"sum" | "average" | (rows) => ReactNode', description: "Footer total over the filtered rows (and section/summary totals)." },
             { name: "group", type: "string", description: "Column group label; adjacent columns with the same group share a header." },
             { name: "defaultVisible", type: "boolean", default: "true", description: "Starts hidden but stays in the column picker." },
-            { name: "sortingFn", type: "SortingFnOption<TData>", description: "Custom TanStack sorting function." },
+            { name: "sortingFn", type: "SortFnOption<TData>", description: "Custom TanStack sorting function." },
             { name: "sortUndefined", type: '"first" | "last"', description: "Where undefined values sort." },
             { name: "link", type: "DataTableV2Link<TData>", description: "Renders the cell as a next/link: { href, label?, subtitle?, title?, variant?, onClick? }." },
             { name: "cellTone", type: '(row) => "muted" | null', description: "Tints a cell." },

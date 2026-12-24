@@ -18,7 +18,6 @@ import {
 import { getReorderDestinationIndex } from "@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index"
 import * as liveRegion from "@atlaskit/pragmatic-drag-and-drop-live-region"
 import { DropIndicator } from "@atlaskit/pragmatic-drag-and-drop-react-drop-indicator/box"
-import { Column, Table } from "@tanstack/react-table"
 import { GripVertical, SlidersHorizontal } from "lucide-react"
 import React from "react"
 import ReactDOM from "react-dom"
@@ -26,6 +25,7 @@ import invariant from "tiny-invariant"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import type { Column, RowData, Table } from "@/components/ui/data-table/tanstack"
 import { Label } from "@/components/ui/label"
 import {
   Popover,
@@ -130,7 +130,7 @@ function ListItem({
 }: {
   item: Item
   index: number
-  column: Column<unknown, unknown> | undefined
+  column: Column<RowData, unknown> | undefined
 }) {
   const { registerItem, instanceId } = useListContext()
   const locale = useDataTableLocale()
@@ -295,13 +295,13 @@ type ListState = {
   } | null
 }
 
-interface DataTableViewOptionsProps<TData> {
+interface DataTableViewOptionsProps<TData extends RowData> {
   table: Table<TData>
   persistColumnOrder?: boolean
   iconsOnly?: boolean
 }
 
-function ViewOptions<TData>({
+function ViewOptions<TData extends RowData>({
   table,
   persistColumnOrder = false,
   iconsOnly = false,
@@ -505,7 +505,7 @@ function ViewOptions<TData>({
                   key={column.id}
                   className={cn(!column.getCanHide() && "hidden")}
                 >
-                  <ListItem column={column as Column<unknown, unknown>} item={item} index={index} />
+                  <ListItem column={column as Column<RowData, unknown>} item={item} index={index} />
                 </div>
               )
             })}

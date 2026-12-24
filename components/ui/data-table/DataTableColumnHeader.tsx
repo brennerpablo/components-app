@@ -1,11 +1,11 @@
-import { Column } from "@tanstack/react-table"
 import { ChevronDown, ChevronUp, Info } from "lucide-react"
 import { Tooltip } from "radix-ui"
 import React from "react"
 
+import type { Column, RowData } from "@/components/ui/data-table/tanstack"
 import { cn } from "@/lib/utils"
 
-interface DataTableColumnHeaderProps<TData, TValue>
+interface DataTableColumnHeaderProps<TData extends RowData, TValue>
   extends React.HTMLAttributes<HTMLDivElement> {
   column: Column<TData, TValue>
   title: string
@@ -13,7 +13,7 @@ interface DataTableColumnHeaderProps<TData, TValue>
   description?: string
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   title,
   subtitle,

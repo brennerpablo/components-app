@@ -1,6 +1,6 @@
-import { Table } from "@tanstack/react-table"
+import type { RowData, Table } from "@/components/ui/data-table/tanstack"
 
-export async function exportTableToXLSX<TData>(
+export async function exportTableToXLSX<TData extends RowData>(
   table: Table<TData>,
   filename: string = "export",
 ): Promise<void> {

@@ -1,10 +1,10 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
 import { GripVertical, RotateCcw } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import type { RowData, Table } from "@/components/ui/data-table/tanstack";
 import { cn } from "@/lib/utils";
 
 import { TableCheckbox } from "./checkbox";
@@ -12,7 +12,7 @@ import { ColumnLabel } from "./column-label";
 import { moveItem } from "./model";
 import { FrameFooter } from "./popover-frame";
 
-type ColumnsPanelProps<TData> = {
+type ColumnsPanelProps<TData extends RowData> = {
   table: Table<TData>;
   order: string[];
   labelOf: (id: string) => { title: string; subtitle?: string };
@@ -21,7 +21,7 @@ type ColumnsPanelProps<TData> = {
   canReset: boolean;
 };
 
-export function ColumnsPanel<TData>({
+export function ColumnsPanel<TData extends RowData>({
   table,
   order,
   labelOf,

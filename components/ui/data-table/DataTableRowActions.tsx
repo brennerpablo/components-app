@@ -1,9 +1,9 @@
 "use client"
 
-import { Row } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import type { Row, RowData } from "@/components/ui/data-table/tanstack"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,14 +13,14 @@ import {
 
 import { useDataTableLocale } from "./DataTableLocaleContext"
 
-interface DataTableRowActionsProps<TData> {
+interface DataTableRowActionsProps<TData extends RowData> {
   row: Row<TData>
   onAdd?: (row: TData) => void
   onEdit?: (row: TData) => void
   onDelete?: (row: TData) => void
 }
 
-export function DataTableRowActions<TData>({
+export function DataTableRowActions<TData extends RowData>({
   row,
   onAdd,
   onEdit,

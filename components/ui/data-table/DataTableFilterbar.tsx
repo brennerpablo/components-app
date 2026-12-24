@@ -1,11 +1,11 @@
 "use client";
 
-import { Column, Table } from "@tanstack/react-table";
 import { Download, Maximize2, Minimize2 } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
 import { Button } from "@/components/ui/button";
+import type { Column, RowData, Table } from "@/components/ui/data-table/tanstack";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +21,7 @@ import { useDataTableLocale } from "./DataTableLocaleContext";
 import { ViewOptions } from "./DataTableViewOptions";
 import { ColumnMetadata } from "./types";
 
-function TextFilterInput<TData>({
+function TextFilterInput<TData extends RowData>({
   column,
   title,
   extraTitles = [],
@@ -51,7 +51,7 @@ function TextFilterInput<TData>({
   );
 }
 
-interface DataTableToolbarProps<TData> {
+interface DataTableToolbarProps<TData extends RowData> {
   table: Table<TData>;
   columnsMetadata?: readonly ColumnMetadata<TData>[];
   persistColumnOrder?: boolean;
@@ -74,7 +74,7 @@ interface DataTableToolbarProps<TData> {
   toolbarExtrasLeading?: ReactNode;
 }
 
-export function Filterbar<TData>({
+export function Filterbar<TData extends RowData>({
   table,
   columnsMetadata,
   persistColumnOrder = false,
@@ -89,7 +89,7 @@ export function Filterbar<TData>({
   toolbarExtrasLeading,
 }: DataTableToolbarProps<TData>) {
   const locale = useDataTableLocale();
-  const isFiltered = table.getState().columnFilters.length > 0;
+  const isFiltered = table.store.state.columnFilters.length > 0;
   const [clearKey, setClearKey] = useState(0);
 
   const handleClearFilters = () => {

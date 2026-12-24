@@ -1,14 +1,8 @@
 "use client"
 
-import {
-  type CellContext,
-  ColumnDef,
-  FilterFn,
-  type HeaderContext,
-  Row,
-} from "@tanstack/react-table"
 import type { ReactNode } from "react"
 
+import type { CellContext, ColumnDef, FilterFn, HeaderContext, Row, RowData } from "@/components/ui/data-table/tanstack"
 import { cn } from "@/lib/utils"
 
 import { DataTableColumnHeader } from "./DataTableColumnHeader"
@@ -23,7 +17,7 @@ import { ColumnMetadata } from "./types"
  * anything missing falls back to the raw value, which is what the column showed
  * before a dictionary was passed.
  */
-export function buildOptionLabelLookup<TData>(
+export function buildOptionLabelLookup<TData extends RowData>(
   col: ColumnMetadata<TData>,
 ): (value: string) => string {
   if (!col.options?.length) return (value) => value;
@@ -31,21 +25,33 @@ export function buildOptionLabelLookup<TData>(
   return (value) => labels.get(value) ?? value;
 }
 
-export const percentageRangeFilterFn: FilterFn<unknown> = (
-  row: Row<unknown>,
+export function percentageRangeFilterFn<TData extends RowData>(
+  row: Row<TData>,
   columnId: string,
   filterValue: PercentageRangeFilter,
-) => {
+): boolean {
   const value = row.getValue(columnId) as number
   const [min, max] = filterValue
   return value >= min && value <= max
 }
 
-export const numberConditionFilterFn: FilterFn<unknown> = (
-  row: Row<unknown>,
+/** Checkbox filter for a text cell or a list cell. Empty cells match the `""` option. */
+export function checkboxIncludesSomeFilterFn<TData extends RowData>(
+  row: Row<TData>,
+  columnId: string,
+  filterValue: string[],
+): boolean {
+  if (!filterValue?.length) return true
+  const value = row.getValue(columnId)
+  const values = Array.isArray(value) ? value : [value]
+  return values.some((item) => filterValue.includes(String(item ?? "")))
+}
+
+export function numberConditionFilterFn<TData extends RowData>(
+  row: Row<TData>,
   columnId: string,
   filterValue: ConditionFilter,
-) => {
+): boolean {
   const value = row.getValue(columnId) as number
   const [min, max] = filterValue.value as [number, number]
 
@@ -77,11 +83,11 @@ export function parseDateValue(raw: unknown): Date | null {
   return isNaN(d.getTime()) ? null : d
 }
 
-export const dateRangeFilterFn: FilterFn<unknown> = (
-  row: Row<unknown>,
+export function dateRangeFilterFn<TData extends RowData>(
+  row: Row<TData>,
   columnId: string,
   filterValue: DateRangeFilter,
-) => {
+): boolean {
   const date = parseDateValue(row.getValue(columnId))
   if (!date) return true
   const { from, to } = filterValue
@@ -94,11 +100,11 @@ export const dateRangeFilterFn: FilterFn<unknown> = (
   return true
 }
 
-export const dateSingleFilterFn: FilterFn<unknown> = (
-  row: Row<unknown>,
+export function dateSingleFilterFn<TData extends RowData>(
+  row: Row<TData>,
   columnId: string,
   filterValue: Date | undefined,
-) => {
+): boolean {
   if (!(filterValue instanceof Date)) return true
   const date = parseDateValue(row.getValue(columnId))
   if (!date) return true
@@ -109,7 +115,7 @@ export const dateSingleFilterFn: FilterFn<unknown> = (
   )
 }
 
-export function createMultiColumnTextFilterFn<TData>(extraColumnIds: string[]): FilterFn<TData> {
+export function createMultiColumnTextFilterFn<TData extends RowData>(extraColumnIds: string[]): FilterFn<TData> {
   const filterFn: FilterFn<TData> = (row: Row<TData>, columnId: string, filterValue: string) => {
     if (!filterValue) return true
     const needle = filterValue.toLowerCase()
@@ -135,15 +141,15 @@ export function createMultiColumnTextFilterFn<TData>(extraColumnIds: string[]): 
  * The renderer is CALLED, not mounted, so it must not call a hook in its own
  * body. A cell that needs a hook returns a component element instead.
  */
-function MetadataCell<TData>(props: CellContext<TData, unknown>): ReactNode {
+function MetadataCell<TData extends RowData>(props: CellContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderCell?.(props) ?? null
 }
 
-function MetadataHeader<TData>(props: HeaderContext<TData, unknown>): ReactNode {
+function MetadataHeader<TData extends RowData>(props: HeaderContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderHeader?.(props) ?? null
 }
 
-export function buildColumnsFromMetadata<TData>(
+export function buildColumnsFromMetadata<TData extends RowData>(
   metadata: readonly ColumnMetadata<TData>[],
 ): ColumnDef<TData>[] {
   return metadata.map((col) => {
@@ -179,15 +185,15 @@ export function buildColumnsFromMetadata<TData>(
     }
 
     if (col.filters?.number) {
-      colDef.filterFn = numberConditionFilterFn as FilterFn<TData>
+      colDef.filterFn = numberConditionFilterFn
     } else if (col.filters?.checkbox || col.filters?.checkboxSearch) {
-      colDef.filterFn = "arrIncludesSome"
+      colDef.filterFn = checkboxIncludesSomeFilterFn
     } else if (col.filters?.percentage) {
-      colDef.filterFn = percentageRangeFilterFn as FilterFn<TData>
+      colDef.filterFn = percentageRangeFilterFn
     } else if (col.filters?.date) {
-      colDef.filterFn = dateRangeFilterFn as FilterFn<TData>
+      colDef.filterFn = dateRangeFilterFn
     } else if (col.filters?.dateSingle) {
-      colDef.filterFn = dateSingleFilterFn as FilterFn<TData>
+      colDef.filterFn = dateSingleFilterFn
     } else if (col.filters?.text && col.filters.textColumns?.length) {
       colDef.filterFn = createMultiColumnTextFilterFn<TData>(col.filters.textColumns)
     }

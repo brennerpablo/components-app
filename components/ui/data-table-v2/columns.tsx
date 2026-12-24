@@ -1,17 +1,10 @@
 "use client";
 
-import {
-  type CellContext,
-  type ColumnDef,
-  createColumnHelper,
-  type FilterFn,
-  type HeaderContext,
-  type Row,
-  type VisibilityState,
-} from "@tanstack/react-table";
+import { type ColumnVisibilityState, createColumnHelper } from "@tanstack/react-table";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import type { CellContext, ColumnDef, DataTableFeatures, FilterFn, HeaderContext, Row, RowData } from "@/components/ui/data-table/tanstack";
 import type { OptionItem } from "@/components/ui/data-table/types";
 import { foldText } from "@/lib/fold-text";
 import { cn } from "@/lib/utils";
@@ -36,8 +29,8 @@ export const ACTIONS_COLUMN_ID = "__acoes";
 
 export const ACTIONS_CELL_CLASS = "pl-1";
 
-export function buildDefaultColumnVisibility<TData>(metadata: readonly DataTableV2Column<TData>[]): VisibilityState {
-  const visibility: VisibilityState = {};
+export function buildDefaultColumnVisibility<TData extends RowData>(metadata: readonly DataTableV2Column<TData>[]): ColumnVisibilityState {
+  const visibility: ColumnVisibilityState = {};
   for (const col of metadata) {
     if (col.defaultVisible === false && !col.filterOnly) visibility[col.columnId] = false;
   }
@@ -50,14 +43,22 @@ export function buildOptionLabelLookup(col: { options?: OptionItem[] }): (value:
   return (value) => labels.get(value) ?? value;
 }
 
-const checkboxIncludesSomeFilterFn: FilterFn<unknown> = (row, columnId, filterValue) => {
+function checkboxIncludesSomeFilterFn<TData extends RowData>(
+  row: Row<TData>,
+  columnId: string,
+  filterValue: unknown,
+): boolean {
   if (!Array.isArray(filterValue) || filterValue.length === 0) return true;
   const raw = row.getValue(columnId);
   const val = raw == null ? "" : String(raw);
   return (filterValue as string[]).some((item) => item === val);
-};
+}
 
-const checkboxArrayIncludesSomeFilterFn: FilterFn<unknown> = (row, columnId, filterValue) => {
+function checkboxArrayIncludesSomeFilterFn<TData extends RowData>(
+  row: Row<TData>,
+  columnId: string,
+  filterValue: unknown,
+): boolean {
   if (!Array.isArray(filterValue) || filterValue.length === 0) return true;
   const raw = row.getValue(columnId);
   const cellValues = Array.isArray(raw)
@@ -66,7 +67,7 @@ const checkboxArrayIncludesSomeFilterFn: FilterFn<unknown> = (row, columnId, fil
       ? []
       : [String(raw)];
   return (filterValue as string[]).some((item) => cellValues.includes(item));
-};
+}
 
 const LINK_BASE_CLASS = "text-xs font-medium text-primary hover:underline";
 
@@ -78,7 +79,7 @@ const LINK_VARIANT_CLASS: Record<DataTableV2LinkVariant, string> = {
   muted: "",
 };
 
-function renderLinkedCell<TData>(col: DataTableV2Column<TData>, row: Row<TData>, value: unknown): ReactNode {
+function renderLinkedCell<TData extends RowData>(col: DataTableV2Column<TData>, row: Row<TData>, value: unknown): ReactNode {
   const link = col.link;
   if (!link) return col.formatter ? col.formatter(value) : textoPadraoDaCelula(col.type, value);
   const rowData = row.original;
@@ -112,20 +113,20 @@ function renderLinkedCell<TData>(col: DataTableV2Column<TData>, row: Row<TData>,
   );
 }
 
-function MetadataCell<TData>(props: CellContext<TData, unknown>): ReactNode {
+function MetadataCell<TData extends RowData>(props: CellContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderCell?.(props) ?? null;
 }
 
-function MetadataHeader<TData>(props: HeaderContext<TData, unknown>): ReactNode {
+function MetadataHeader<TData extends RowData>(props: HeaderContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderHeader?.(props) ?? null;
 }
 
-function buildBaseColumns<TData>(metadata: readonly DataTableV2Column<TData>[]): ColumnDef<TData>[] {
+function buildBaseColumns<TData extends RowData>(metadata: readonly DataTableV2Column<TData>[]): ColumnDef<TData>[] {
   return metadata.map((col) => ({
     id: col.columnId,
     accessorKey: col.columnId,
     enableSorting: col.sortable ?? false,
-    ...(col.sortingFn ? { sortingFn: col.sortingFn } : {}),
+    ...(col.sortingFn ? { sortFn: col.sortingFn } : {}),
     enableHiding: col.filterOnly ? false : (col.hideable ?? true),
     meta: {
       displayName: col.title,
@@ -144,7 +145,7 @@ function buildBaseColumns<TData>(metadata: readonly DataTableV2Column<TData>[]):
   }));
 }
 
-export function enrichMetadata<TData>(
+export function enrichMetadata<TData extends RowData>(
   metadata: readonly DataTableV2Column<TData>[],
   data: readonly TData[],
 ): DataTableV2Column<TData>[] {
@@ -170,7 +171,7 @@ export function enrichMetadata<TData>(
 
 const NUMERO_COM_PONTUACAO = /^[\d.\-/\s]+$/;
 
-function foldedTextFilterFn<TData>(extraColumnIds: readonly string[]): FilterFn<TData> {
+function foldedTextFilterFn<TData extends RowData>(extraColumnIds: readonly string[]): FilterFn<TData> {
   const fn: FilterFn<TData> = (row, columnId, filterValue) => {
     const raw = String(filterValue ?? "").trim();
     const needle = foldText(raw);
@@ -186,7 +187,7 @@ function foldedTextFilterFn<TData>(extraColumnIds: readonly string[]): FilterFn<
   return fn;
 }
 
-function numberFilterFn<TData>(scale: number): FilterFn<TData> {
+function numberFilterFn<TData extends RowData>(scale: number): FilterFn<TData> {
   return (row, columnId, filterValue) => {
     const raw = row.getValue(columnId);
     if (raw == null || raw === "") return false;
@@ -194,11 +195,11 @@ function numberFilterFn<TData>(scale: number): FilterFn<TData> {
   };
 }
 
-function dateFilterFn<TData>(): FilterFn<TData> {
+function dateFilterFn<TData extends RowData>(): FilterFn<TData> {
   return (row, columnId, filterValue) => dateMatches(row.getValue(columnId), filterValue as DateFilterValue);
 }
 
-export function buildV2Columns<TData>(metadata: readonly DataTableV2Column<TData>[]): ColumnDef<TData>[] {
+export function buildV2Columns<TData extends RowData>(metadata: readonly DataTableV2Column<TData>[]): ColumnDef<TData>[] {
   const built = buildBaseColumns(metadata);
   return built.map((builtDef, i) => {
     const col = metadata[i];
@@ -219,16 +220,16 @@ export function buildV2Columns<TData>(metadata: readonly DataTableV2Column<TData
   });
 }
 
-function UtilityCell<TData>(props: CellContext<TData, unknown>): ReactNode {
+function UtilityCell<TData extends RowData>(props: CellContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderCell?.(props) ?? null;
 }
 
-function UtilityHeader<TData>(props: HeaderContext<TData, unknown>): ReactNode {
+function UtilityHeader<TData extends RowData>(props: HeaderContext<TData, unknown>): ReactNode {
   return props.column.columnDef.meta?.renderHeader?.(props) ?? null;
 }
 
-export function createSelectColumn<TData>(): ColumnDef<TData> {
-  return createColumnHelper<TData>().display({
+export function createSelectColumn<TData extends RowData>(): ColumnDef<TData> {
+  return createColumnHelper<DataTableFeatures, TData>().display({
     id: SELECT_COLUMN_ID,
     header: UtilityHeader,
     cell: UtilityCell,
@@ -259,17 +260,17 @@ export function createSelectColumn<TData>(): ColumnDef<TData> {
   });
 }
 
-export type RowActionCallbacks<TData> = {
+export type RowActionCallbacks<TData extends RowData> = {
   onAdd?: (row: TData) => void;
   onEdit?: (row: TData) => void;
   onDelete?: (row: TData) => void;
 };
 
-export function createActionsColumn<TData>(
+export function createActionsColumn<TData extends RowData>(
   callbacks: RowActionCallbacks<TData>,
   render?: (row: TData) => ReactNode,
 ): ColumnDef<TData> {
-  return createColumnHelper<TData>().display({
+  return createColumnHelper<DataTableFeatures, TData>().display({
     id: ACTIONS_COLUMN_ID,
     header: UtilityHeader,
     cell: UtilityCell,
@@ -300,7 +301,7 @@ function dataBr(d: Date): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
-export function createRowIndexer<TData>(metadata: readonly DataTableV2Column<TData>[]): (row: TData) => RowIndex {
+export function createRowIndexer<TData extends RowData>(metadata: readonly DataTableV2Column<TData>[]): (row: TData) => RowIndex {
   const lookups = metadata.map((col) => (col.options?.length ? buildOptionLabelLookup(col) : null));
   const cache = new WeakMap<object, RowIndex>();
 

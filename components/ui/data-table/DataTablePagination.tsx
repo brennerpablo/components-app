@@ -1,4 +1,3 @@
-import { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { RowData, Table } from "@/components/ui/data-table/tanstack";
 import {
   Select,
   SelectContent,
@@ -20,19 +20,19 @@ import { useDataTableLocale } from "./DataTableLocaleContext";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200];
 
-interface DataTablePaginationProps<TData> {
+interface DataTablePaginationProps<TData extends RowData> {
   table: Table<TData>;
   enablePageSizeSelect?: boolean;
   enableRowActions?: boolean;
 }
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData extends RowData>({
   table,
   enablePageSizeSelect = true,
   enableRowActions = true,
 }: DataTablePaginationProps<TData>) {
   const locale = useDataTableLocale();
-  const pageSize = table.getState().pagination.pageSize;
+  const pageSize = table.store.state.pagination.pageSize;
 
   const paginationButtons = [
     {
@@ -66,7 +66,7 @@ export function DataTablePagination<TData>({
   ];
 
   const totalRows = table.getFilteredRowModel().rows.length;
-  const currentPage = table.getState().pagination.pageIndex;
+  const currentPage = table.store.state.pagination.pageIndex;
   const firstRowIndex = currentPage * pageSize + 1;
   const lastRowIndex = Math.min(totalRows, firstRowIndex + pageSize - 1);
 

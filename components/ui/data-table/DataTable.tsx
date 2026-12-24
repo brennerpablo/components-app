@@ -1,22 +1,11 @@
 "use client";
 
-import {
-  ColumnDef,
-  ColumnFiltersState,
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  Updater,
-  useReactTable,
-  VisibilityState,
-} from "@tanstack/react-table";
+import { ColumnFiltersState, ColumnVisibilityState, createColumnHelper, flexRender, Updater, useTable } from "@tanstack/react-table";
 import * as React from "react";
 import ReactDOM from "react-dom";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { type ColumnDef, type DataTableFeatures, dataTableFeatures, type RowData } from "@/components/ui/data-table/tanstack";
 import {
   Table,
   TableBody,
@@ -38,8 +27,8 @@ import { DataTableStickyHeader } from "./DataTableStickyHeader";
 import { DataTableLanguage, getLocale } from "./i18n";
 import { ColumnMetadata, resolveAccentColor } from "./types";
 
-function createSelectColumn<TData>(): ColumnDef<TData> {
-  const helper = createColumnHelper<TData>();
+function createSelectColumn<TData extends RowData>(): ColumnDef<TData> {
+  const helper = createColumnHelper<DataTableFeatures, TData>();
   return helper.display({
     id: "select",
     header: ({ table }) => (
@@ -70,14 +59,14 @@ function createSelectColumn<TData>(): ColumnDef<TData> {
   });
 }
 
-type RowActionCallbacks<TData> = {
+type RowActionCallbacks<TData extends RowData> = {
   onAdd?: (row: TData) => void;
   onEdit?: (row: TData) => void;
   onDelete?: (row: TData) => void;
 };
 
-function createActionsColumn<TData>(callbacks: RowActionCallbacks<TData>): ColumnDef<TData> {
-  const helper = createColumnHelper<TData>();
+function createActionsColumn<TData extends RowData>(callbacks: RowActionCallbacks<TData>): ColumnDef<TData> {
+  const helper = createColumnHelper<DataTableFeatures, TData>();
   return helper.display({
     id: "edit",
     header: "Edit",
@@ -95,7 +84,7 @@ function createActionsColumn<TData>(callbacks: RowActionCallbacks<TData>): Colum
   });
 }
 
-type BulkActionCallbacks<TData> = {
+type BulkActionCallbacks<TData extends RowData> = {
   onEdit?: (rows: TData[]) => void;
   onDelete?: (rows: TData[]) => void;
   /**
@@ -107,7 +96,7 @@ type BulkActionCallbacks<TData> = {
   actions?: DataTableBulkAction<TData>[];
 };
 
-interface DataTableProps<TData> {
+interface DataTableProps<TData extends RowData> {
   data: TData[];
   columnsMetadata?: readonly ColumnMetadata<TData>[];
   persistColumnOrder?: boolean;
@@ -158,7 +147,7 @@ interface DataTableProps<TData> {
   onBulkAction?: BulkActionCallbacks<TData>;
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   data,
   columnsMetadata,
   persistColumnOrder = false,
@@ -215,6 +204,7 @@ export function DataTable<TData>({
   // passing `data={someArray.filter(...)}` or `data={state.rows ?? []}` which
   // produces a new array identity on every render even when contents are unchanged.
   const dataRef = React.useRef<TData[]>(data);
+  /* eslint-disable react-hooks/refs */
   if (data !== dataRef.current) {
     const prev = dataRef.current;
     const isShallowEqual =
@@ -229,15 +219,17 @@ export function DataTable<TData>({
   // including them in the memo dependency array.
   const onRowActionRef = React.useRef(onRowAction);
   React.useEffect(() => { onRowActionRef.current = onRowAction; });
+  const canAdd = Boolean(onRowAction?.onAdd);
+  const canEdit = Boolean(onRowAction?.onEdit);
+  const canDelete = Boolean(onRowAction?.onDelete);
   const stableOnRowAction = React.useMemo(
     () => ({
-      onAdd: onRowAction?.onAdd ? (row: TData) => onRowActionRef.current?.onAdd?.(row) : undefined,
-      onEdit: onRowAction?.onEdit ? (row: TData) => onRowActionRef.current?.onEdit?.(row) : undefined,
-      onDelete: onRowAction?.onDelete ? (row: TData) => onRowActionRef.current?.onDelete?.(row) : undefined,
+      onAdd: canAdd ? (row: TData) => onRowActionRef.current?.onAdd?.(row) : undefined,
+      onEdit: canEdit ? (row: TData) => onRowActionRef.current?.onEdit?.(row) : undefined,
+      onDelete: canDelete ? (row: TData) => onRowActionRef.current?.onDelete?.(row) : undefined,
     }),
     // Re-create only when the presence of a callback changes, not its identity
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [!!onRowAction?.onAdd, !!onRowAction?.onEdit, !!onRowAction?.onDelete],
+    [canAdd, canEdit, canDelete],
   );
 
   const enrichedMetadata = React.useMemo(() => {
@@ -259,12 +251,14 @@ export function DataTable<TData>({
       return { ...col, options };
     });
   }, [columnsMetadata, stableData]);
+  /* eslint-enable react-hooks/refs */
 
   const allColumns = React.useMemo(() => {
     const builtCols = enrichedMetadata?.length
       ? buildColumnsFromMetadata(enrichedMetadata)
       : [];
     const selectCol = enableRowSelection ? [createSelectColumn<TData>()] : [];
+    // eslint-disable-next-line react-hooks/refs
     const actionsCol = enableRowActions ? [createActionsColumn<TData>(stableOnRowAction)] : [];
     return [...selectCol, ...builtCols, ...actionsCol];
   }, [enrichedMetadata, enableRowSelection, enableRowActions, stableOnRowAction]);
@@ -275,11 +269,11 @@ export function DataTable<TData>({
   );
   const hasFilterOnly = filterOnlyColumnIds.length > 0;
 
-  const [userColumnVisibility, setUserColumnVisibility] = React.useState<VisibilityState>({});
+  const [userColumnVisibility, setUserColumnVisibility] = React.useState<ColumnVisibilityState>({});
 
   const columnVisibilityForTable = React.useMemo(() => {
     if (!hasFilterOnly) return undefined;
-    const merged: VisibilityState = { ...userColumnVisibility };
+    const merged: ColumnVisibilityState = { ...userColumnVisibility };
     for (const id of filterOnlyColumnIds) {
       merged[id] = false;
     }
@@ -287,14 +281,14 @@ export function DataTable<TData>({
   }, [userColumnVisibility, filterOnlyColumnIds, hasFilterOnly]);
 
   const handleColumnVisibilityChange = React.useCallback(
-    (updater: Updater<VisibilityState>) => {
+    (updater: Updater<ColumnVisibilityState>) => {
       setUserColumnVisibility((prev) => {
-        const full: VisibilityState = { ...prev };
+        const full: ColumnVisibilityState = { ...prev };
         for (const id of filterOnlyColumnIds) {
           full[id] = false;
         }
         const updated = typeof updater === "function" ? updater(full) : updater;
-        const next: VisibilityState = { ...prev };
+        const next: ColumnVisibilityState = { ...prev };
         for (const [k, val] of Object.entries(updated)) {
           if (!(filterOnlyColumnIds as string[]).includes(k)) {
             next[k] = val;
@@ -306,7 +300,9 @@ export function DataTable<TData>({
     [filterOnlyColumnIds],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    manualPagination: !enablePagination,
     data,
     columns: allColumns,
     state: {
@@ -317,15 +313,9 @@ export function DataTable<TData>({
       ...(enablePagination ? { pagination: { pageIndex: 0, pageSize } } : {}),
       ...(initialColumnFilters ? { columnFilters: initialColumnFilters } : {}),
     },
-    ...(enablePagination && {
-      getPaginationRowModel: getPaginationRowModel(),
-    }),
     enableRowSelection,
-    getFilteredRowModel: getFilteredRowModel(),
     onRowSelectionChange: setRowSelection,
     ...(hasFilterOnly && { onColumnVisibilityChange: handleColumnVisibilityChange }),
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   // Measured by the floating header clone (`stickyHeader`).

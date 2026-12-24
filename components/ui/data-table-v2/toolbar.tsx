@@ -1,6 +1,6 @@
 "use client";
 
-import type { ColumnFiltersState, SortingState, Table } from "@tanstack/react-table";
+import type { ColumnFiltersState, SortingState } from "@tanstack/react-table";
 import {
   ArrowUpDown,
   ChevronsDownUp,
@@ -20,6 +20,7 @@ import {
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import type { RowData, Table } from "@/components/ui/data-table/tanstack";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +44,7 @@ import { type SortColumn, SortPanel } from "./sort-panel";
 import type { DataTableV2CardView, DataTableV2Controls, DataTableV2RowLabel } from "./types";
 import { ViewSwitch, type ViewSwitchOption } from "./view-switch";
 
-type ToolbarProps<TData> = {
+type ToolbarProps<TData extends RowData> = {
   table: Table<TData>;
   rowLabel: DataTableV2RowLabel;
   totalRows: number;
@@ -181,7 +182,7 @@ function TreeLevelPickerButton({ options, onToggle }: TreeLevelPicker) {
   );
 }
 
-export function Toolbar<TData>({
+export function Toolbar<TData extends RowData>({
   table,
   rowLabel,
   totalRows,

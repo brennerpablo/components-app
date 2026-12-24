@@ -1,4 +1,4 @@
-import type { Column, Row, RowModel, Table } from "@tanstack/react-table";
+import type { Column, Row, RowData, RowModel, Table } from "@/components/ui/data-table/tanstack";
 
 export const TREE_LEVEL_EXPORT_COLUMN_ID = "__nivel";
 
@@ -14,12 +14,12 @@ export function treeRowsInOrder<TRow extends { subRows: readonly TRow[] }>(rows:
   return out;
 }
 
-export type ExportViewOptions<TData> = {
+export type ExportViewOptions<TData extends RowData> = {
   tree: boolean;
   values?: ReadonlyMap<string, (row: TData) => unknown>;
 };
 
-export function exportView<TData>(table: Table<TData>, { tree, values }: ExportViewOptions<TData>): Table<TData> {
+export function exportView<TData extends RowData>(table: Table<TData>, { tree, values }: ExportViewOptions<TData>): Table<TData> {
   const exportValues = values?.size ? values : null;
   if (!tree && !exportValues) return table;
   const filtered = table.getFilteredRowModel();

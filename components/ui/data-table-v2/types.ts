@@ -1,12 +1,8 @@
-import type {
-  ColumnFiltersState,
-  PaginationState,
-  SortingFnOption,
-  SortingState,
-} from "@tanstack/react-table";
+import type { ColumnFiltersState, PaginationState, SortingState } from "@tanstack/react-table";
 import type * as React from "react";
 import type { ReactNode } from "react";
 
+import type { RowData, SortFnOption } from "@/components/ui/data-table/tanstack";
 import type { ColumnMetadata, FilterConfig } from "@/components/ui/data-table/types";
 
 export type DataTableV2Density = "default" | "compact";
@@ -21,7 +17,7 @@ export type DataTableV2HeaderStyle = "soft" | "plain";
 
 export type DataTableV2Controls = "full" | "icons";
 
-export type DataTableV2BulkAction<TData> = {
+export type DataTableV2BulkAction<TData extends RowData> = {
   label: string;
   icon?: ReactNode;
   action: (rows: TData[]) => void;
@@ -33,7 +29,7 @@ export type DataTableV2RowLabel = { singular: string; plural: string };
 
 export type DataTableV2LinkVariant = "primary" | "default" | "mono" | "asset" | "muted";
 
-export type DataTableV2Link<TData> = {
+export type DataTableV2Link<TData extends RowData> = {
   href: (row: TData) => string | null | undefined;
   label?: (row: TData) => ReactNode;
   subtitle?: (row: TData) => ReactNode;
@@ -58,9 +54,9 @@ export type DataTableV2ServerPagination = {
 
 export type DataTableV2FilterConfig = FilterConfig & { checkboxArray?: boolean };
 
-export type DataTableV2Column<TData = Record<string, unknown>> = Omit<ColumnMetadata<TData>, "filters"> & {
+export type DataTableV2Column<TData extends RowData = Record<string, unknown>> = Omit<ColumnMetadata<TData>, "filters"> & {
   filters?: DataTableV2FilterConfig;
-  sortingFn?: SortingFnOption<TData>;
+  sortingFn?: SortFnOption<TData>;
   defaultVisible?: boolean;
   link?: DataTableV2Link<TData>;
   filterScale?: number;
@@ -88,18 +84,18 @@ export type DataTableV2TreeLevel = {
   defaultVisible?: boolean;
 };
 
-export type DataTableV2TreeLevels<TData> = {
+export type DataTableV2TreeLevels<TData extends RowData> = {
   levels: readonly DataTableV2TreeLevel[];
   getLevel: (row: TData) => string | null | undefined;
 };
 
-export type DataTableV2Sections<TData> = {
+export type DataTableV2Sections<TData extends RowData> = {
   items: readonly { id: string; label: string; defaultCollapsed?: boolean }[];
   getSectionId: (row: TData) => string;
   fallbackSectionId?: string;
 };
 
-export type DataTableV2Props<TData> = {
+export type DataTableV2Props<TData extends RowData> = {
   data: TData[];
   columnsMetadata: readonly DataTableV2Column<TData>[];
   tableId?: string;

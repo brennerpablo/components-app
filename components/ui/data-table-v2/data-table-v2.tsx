@@ -1,27 +1,13 @@
 "use client";
 
-import {
-  type Cell,
-  type ColumnFiltersState,
-  flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type Row,
-  type RowSelectionState,
-  type SortingState,
-  type Updater,
-  useReactTable,
-  type VisibilityState,
-} from "@tanstack/react-table";
+import { type ColumnFiltersState, type ColumnVisibilityState, flexRender, type RowSelectionState, type SortingState, type Updater, useTable } from "@tanstack/react-table";
 import { Funnel } from "lucide-react";
 import * as React from "react";
 import ReactDOM from "react-dom";
 
 import { chartColorToCss } from "@/components/charts/utils/chartColors";
 import { DataTableStickyHeader } from "@/components/ui/data-table/DataTableStickyHeader";
+import { type Cell, dataTableFeatures, type Row, type RowData } from "@/components/ui/data-table/tanstack";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { cn } from "@/lib/utils";
@@ -127,7 +113,7 @@ const PINNED_CELL_CLASS =
   "sticky left-0 z-[1] bg-background shadow-[1px_0_0_0_var(--border)] group-hover/row:bg-[var(--dtv2-soft)] group-data-[state=selected]/row:bg-muted";
 const PINNED_PHONE_CAP_CLASS = "max-md:max-w-[45vw] max-md:truncate";
 
-export function DataTableV2<TData>({
+export function DataTableV2<TData extends RowData>({
   data,
   columnsMetadata,
   tableId,
@@ -220,7 +206,7 @@ export function DataTableV2<TData>({
     serverPagination.onColumnFiltersChange?.(updater);
     serverPagination.onPaginationChange((prev) => ({ ...prev, pageIndex: 0 }));
   };
-  const [userVisibility, setUserVisibility] = React.useState<VisibilityState>({});
+  const [userVisibility, setUserVisibility] = React.useState<ColumnVisibilityState>({});
   const [userOrder, setUserOrder] = React.useState<string[]>([]);
   const [levelChoices, setLevelChoices] = React.useState<Record<string, boolean>>({});
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
@@ -409,6 +395,7 @@ export function DataTableV2<TData>({
       ...(hasRowActions
         ? [
             createActionsColumn<TData>(
+              // eslint-disable-next-line react-hooks/refs
               {
                 onAdd: hasOnAdd ? (row) => onRowActionRef.current?.onAdd?.(row) : undefined,
                 onEdit: hasOnEdit ? (row) => onRowActionRef.current?.onEdit?.(row) : undefined,
@@ -434,7 +421,7 @@ export function DataTableV2<TData>({
     return merged;
   }, [baseVisibility, columnsMetadata, userVisibility]);
   const handleVisibilityChange = React.useCallback(
-    (updater: Updater<VisibilityState>) =>
+    (updater: Updater<ColumnVisibilityState>) =>
       setUserVisibility((prev) => (typeof updater === "function" ? updater({ ...baseVisibility, ...prev }) : updater)),
     [baseVisibility, setUserVisibility],
   );
@@ -464,7 +451,7 @@ export function DataTableV2<TData>({
     [dataOrder, metadata],
   );
   const visibilityToSave = React.useMemo(() => {
-    const changed: VisibilityState = {};
+    const changed: ColumnVisibilityState = {};
     for (const col of metadata) {
       if (col.filterOnly || col.hideable === false) continue;
       const visible = columnVisibility[col.columnId] ?? true;
@@ -528,7 +515,9 @@ export function DataTableV2<TData>({
     },
   });
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    manualPagination: serverMode || !enablePagination,
     data: visibleData,
     columns,
     getRowId: rowIdOf,
@@ -545,7 +534,6 @@ export function DataTableV2<TData>({
     ...(treeMode
       ? {
           getSubRows: (row: TData) => tree?.getSubRows(row),
-          getExpandedRowModel: getExpandedRowModel(),
           filterFromLeafRows: true,
           paginateExpandedRows: !enablePagination,
           globalFilterFn: (row: Row<TData>, _columnId: string, value: unknown) =>
@@ -562,10 +550,8 @@ export function DataTableV2<TData>({
       hasPinned && enableRowSelection ? (row: Row<TData>) => !rowPinning.top.includes(row.id) : enableRowSelection,
     ...(hasPinned ? { enableRowPinning: true, keepPinnedRows: true } : {}),
     enableMultiSort: !serverMode,
-    getCoreRowModel: getCoreRowModel(),
     ...(serverPagination
       ? {
-          manualPagination: true,
           manualSorting: true,
           manualFiltering: true,
           rowCount: serverPagination.totalRows,
@@ -575,12 +561,9 @@ export function DataTableV2<TData>({
           ),
           onPaginationChange: serverPagination.onPaginationChange,
         }
-      : {
-          getFilteredRowModel: getFilteredRowModel(),
-          getSortedRowModel: getSortedRowModel(),
-          ...(enablePagination ? { getPaginationRowModel: getPaginationRowModel() } : {}),
-        }),
+      : {}),
   });
+  const { getColumn, getCoreRowModel } = table;
 
   const serverPageIndex = serverPagination?.pagination.pageIndex ?? 0;
   const serverPageSize = serverPagination?.pagination.pageSize ?? pageSize;
@@ -661,19 +644,19 @@ export function DataTableV2<TData>({
     (filters) => {
       if (serverMode || treeMode) return null;
       const checks = filters.flatMap((filter) => {
-        const fn = table.getColumn(filter.id)?.getFilterFn();
+        const fn = getColumn(filter.id)?.getFilterFn();
         if (!fn) return [];
         const value = fn.resolveFilterValue ? fn.resolveFilterValue(filter.value) : filter.value;
         return [{ id: filter.id, value, fn }];
       });
       let count = 0;
-      for (const row of table.getCoreRowModel().rows) {
+      for (const row of getCoreRowModel().rows) {
         if (checks.every((c) => c.fn(row, c.id, c.value, () => {}))) count += 1;
       }
       return count;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `table` is stable; new data arrives through visibleData
-    [serverMode, treeMode, table, visibleData],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the methods are stable; new data arrives through visibleData
+    [serverMode, treeMode, getColumn, getCoreRowModel, visibleData],
   );
 
   const removeFilter = (columnId: string) => {
@@ -788,7 +771,7 @@ export function DataTableV2<TData>({
 
   const paginates =
     enablePagination &&
-    (table.getState().pagination.pageIndex > 0 ||
+    (table.store.state.pagination.pageIndex > 0 ||
       (serverPagination ? serverPagination.totalRows : table.getFilteredRowModel().rows.length) > 0);
   const hasBar = paginates || enableRowSelection;
   const inlinePagination = paginationPosition === "toolbar" && enableToolbar;

@@ -1,9 +1,10 @@
 "use client"
 
-import { RowSelectionState, Table } from "@tanstack/react-table"
+import { RowSelectionState } from "@tanstack/react-table"
 import { Popover } from "radix-ui"
 import React from "react"
 
+import type { RowData, Table } from "@/components/ui/data-table/tanstack"
 import { cn } from "@/lib/utils"
 
 import { useDataTableLocale } from "./DataTableLocaleContext"
@@ -178,14 +179,14 @@ CommandBarCommand.displayName = "CommandBarCommand"
  * single key, same scheme as the built-ins (`e`, `d`, `esc`) — pick one that
  * does not collide.
  */
-export type DataTableBulkAction<TData> = {
+export type DataTableBulkAction<TData extends RowData> = {
   label: string
   shortcut: string
   action: (rows: TData[]) => void
   disabled?: boolean
 }
 
-type DataTableBulkEditorProps<TData> = {
+type DataTableBulkEditorProps<TData extends RowData> = {
   table: Table<TData>
   rowSelection: RowSelectionState
   onEdit?: (rows: TData[]) => void
@@ -194,7 +195,7 @@ type DataTableBulkEditorProps<TData> = {
   actions?: DataTableBulkAction<TData>[]
 }
 
-function DataTableBulkEditor<TData>({
+function DataTableBulkEditor<TData extends RowData>({
   table,
   rowSelection,
   onEdit,

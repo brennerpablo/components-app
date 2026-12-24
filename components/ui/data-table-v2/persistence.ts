@@ -1,4 +1,4 @@
-import type { ColumnFiltersState, SortingState, VisibilityState } from "@tanstack/react-table";
+import type { ColumnFiltersState, ColumnVisibilityState, SortingState } from "@tanstack/react-table";
 
 import { type FilterKind, isFilterActive } from "./model";
 import type { DataTableV2CardView, DataTableV2Density } from "./types";
@@ -7,7 +7,7 @@ export type TableView = {
   sorting: SortingState;
   filters: ColumnFiltersState;
   columnOrder: string[];
-  visibility: VisibilityState;
+  visibility: ColumnVisibilityState;
   density: DataTableV2Density;
   cardView?: DataTableV2CardView;
   treeLevels?: Record<string, boolean>;
@@ -104,7 +104,7 @@ export function parseView(
     }
   }
 
-  const visibility: VisibilityState = {};
+  const visibility: ColumnVisibilityState = {};
   if (isRecord(parsed.visibility)) {
     for (const [id, visible] of Object.entries(parsed.visibility)) {
       if (typeof visible === "boolean" && byId.get(id)?.hideable) visibility[id] = visible;

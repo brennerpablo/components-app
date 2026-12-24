@@ -1,8 +1,8 @@
 "use client";
 
-import type { Row } from "@tanstack/react-table";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
+import type { Row, RowData } from "@/components/ui/data-table/tanstack";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,7 @@ import {
 
 import { DataTableV2RowMenuTrigger } from "./row-menu-trigger";
 
-export function RowActions<TData>({
+export function RowActions<TData extends RowData>({
   row,
   onAdd,
   onEdit,

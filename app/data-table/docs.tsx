@@ -290,7 +290,7 @@ const columnsMetadata = [
               name: "checkbox",
               type: "boolean",
               description:
-                "Multi-select checkbox filter (arrIncludesSome). Requires options or inferOptions: true.",
+                "Multi-select checkbox filter (checkboxIncludesSomeFilterFn). Requires options or inferOptions: true.",
             },
             {
               name: "checkboxSearch",

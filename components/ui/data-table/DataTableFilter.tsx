@@ -1,12 +1,12 @@
 "use client";
 
-import { Column } from "@tanstack/react-table";
 import { ChevronDown, CornerDownRight, Plus } from "lucide-react";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { Column, RowData } from "@/components/ui/data-table/tanstack";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -357,7 +357,7 @@ type FilterValues =
   | Date
   | undefined;
 
-interface DataTableFilterProps<TData, TValue> {
+interface DataTableFilterProps<TData extends RowData, TValue> {
   column: Column<TData, TValue> | undefined;
   title?: string;
   options?: {
@@ -408,7 +408,7 @@ const ColumnFiltersLabel = ({
   );
 };
 
-export function DataTableFilter<TData, TValue>({
+export function DataTableFilter<TData extends RowData, TValue>({
   column,
   title,
   options: optionsProp,

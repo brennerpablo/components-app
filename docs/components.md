@@ -211,6 +211,7 @@ components/ui/data-table/DataTableRowActions.tsx
 components/ui/data-table/DataTableStickyHeader.tsx
 components/ui/data-table/DataTableViewOptions.tsx
 components/ui/data-table/TanstackTable.d.ts
+components/ui/data-table/tanstack.ts
 components/ui/data-table/columnBuilder.tsx
 components/ui/data-table/i18n.ts
 components/ui/data-table/types.ts
@@ -228,7 +229,7 @@ npx shadcn@latest add button checkbox dropdown-menu input label popover select t
 #### npm dependencies
 
 ```bash
-npm install @tanstack/react-table papaparse xlsx use-debounce tiny-invariant
+npm install @tanstack/react-table@^9.3.7 papaparse xlsx use-debounce tiny-invariant
 ```
 
 ```bash
@@ -254,10 +255,11 @@ npm install --legacy-peer-deps @atlaskit/pragmatic-drag-and-drop @atlaskit/pragm
 ```tsx
 // columns.tsx — generic factory for static utility columns (select checkbox + row actions)
 import { DataTableRowActions } from "@/components/ui/data-table";
-import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
+import type { ColumnDef, DataTableFeatures, RowData } from "@/components/ui/data-table/tanstack";
+import { createColumnHelper } from "@tanstack/react-table";
 
-export function createColumns<TData>(): ColumnDef<TData>[] {
-  const helper = createColumnHelper<TData>();
+export function createColumns<TData extends RowData>(): ColumnDef<TData>[] {
+  const helper = createColumnHelper<DataTableFeatures, TData>();
   return [
     helper.display({ id: "select" /* checkbox header/cell */ }),
     helper.display({
@@ -438,7 +440,7 @@ export default function Page() {
 | `filters.text`         | `boolean`                             | Debounced text search input                               |
 | `filters.textColumns`  | `string[]`                            | Additional column IDs searched alongside the primary text column. Placeholder auto-updates to list all column titles. |
 | `filters.select`       | `boolean`                             | Single-value dropdown filter                              |
-| `filters.checkbox`     | `boolean`                             | Multi-value checkbox filter (`arrIncludesSome`)           |
+| `filters.checkbox`     | `boolean`                             | Multi-value checkbox filter (text or list cells)          |
 | `filters.checkboxSearch` | `boolean \| { multiple?: boolean }` | Checkbox list with search box. `multiple: false` for single-select (radio-style). Default: `true` |
 | `filters.number`       | `boolean`                             | Condition + value filter (only for `type: "number"`)      |
 | `aligned`              | `"left" \| "center" \| "right"`       | Cell text alignment                                       |
@@ -482,6 +484,7 @@ A metadata-driven table on TanStack Table with one filter grammar: the funnel on
 components/ui/data-table-v2/                       (whole folder — 31 files incl. index.ts)
 components/ui/data-table/types.ts                  (ColumnMetadata, FilterConfig, OptionItem)
 components/ui/data-table/TanstackTable.d.ts        (ColumnMeta augmentation)
+components/ui/data-table/tanstack.ts               (TanStack v9 features, filters and bound types)
 components/ui/data-table/DataTableStickyHeader.tsx (floating header)
 components/ui/date-picker/                         (range picker of the date filter)
 components/charts/utils/chartColors.ts             (heatmap colours)
@@ -500,7 +503,7 @@ npx shadcn@latest add button checkbox dropdown-menu input popover select tooltip
 #### npm dependencies
 
 ```bash
-npm install @tanstack/react-table papaparse xlsx date-fns react-day-picker
+npm install @tanstack/react-table@^9.3.7 papaparse xlsx date-fns react-day-picker
 ```
 
 #### Internal dependencies
@@ -614,7 +617,7 @@ export default function Page() {
 | `total` | `"sum" \| "average" \| (rows) => ReactNode` | Footer, section and summary totals |
 | `group` | `string` | Column group header for adjacent columns |
 | `defaultVisible` | `boolean` | `false` starts hidden but stays in the picker |
-| `sortingFn` / `sortUndefined` | `SortingFnOption` / `"first" \| "last"` | Custom sort; where `undefined` goes |
+| `sortingFn` / `sortUndefined` | `SortFnOption` / `"first" \| "last"` | Custom sort; where `undefined` goes |
 | `link` | `DataTableV2Link<TData>` | Cell as a `next/link`: `{ href, label?, subtitle?, title?, variant?, onClick? }` |
 | `cellTone` | `(row) => "muted" \| null` | Tints a cell |
 | `exportValue` | `(row) => unknown` | Export value instead of the raw one |
