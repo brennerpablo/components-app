@@ -18,6 +18,7 @@ import {
   type ChartColor,
   chartColorToCss,
 } from "../utils/chartColors"
+import { useRegisterChartData } from "../utils/chartData"
 import { computeNiceTicks, inferYAxisWidth } from "../utils/chartHelpers"
 import { MeasuredResponsiveContainer } from "../utils/MeasuredResponsiveContainer"
 
@@ -482,6 +483,14 @@ export const WaterfallChart = React.forwardRef<HTMLDivElement, WaterfallChartPro
       minWidthPerBar = MIN_WIDTH_PER_BAR,
       ...other
     } = props
+
+    useRegisterChartData({
+      kind: "series",
+      rows: data as unknown as Record<string, unknown>[],
+      index: "label",
+      series: ["value"],
+      format: valueFormatter,
+    })
 
     const rows = React.useMemo(() => buildWaterfallRows(data), [data])
     const totalFill = chartColorToCss(totalsColor)

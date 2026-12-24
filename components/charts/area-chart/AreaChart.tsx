@@ -48,6 +48,7 @@ import { MeasuredResponsiveContainer } from "../utils/MeasuredResponsiveContaine
  * `getClassNameFromUnknown` pulls off the tick object.
  */
 const AXIS_TICK_CLASS = "fill-gray-500 dark:fill-gray-300";
+import { useRegisterChartData } from "../utils/chartData"
 import { useOnWindowResize } from "../utils/useOnWindowResize"
 
 type ChartTextSize = "xs" | "sm" | "md" | "lg" | number
@@ -671,6 +672,14 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>(
       customTooltip,
       ...other
     } = props
+    useRegisterChartData({
+      kind: "series",
+      rows: data,
+      index: index,
+      indexTitle: xAxisLabel,
+      series: categories,
+      format: tooltipValueFormatter ?? valueFormatter,
+    })
     const CustomTooltip = customTooltip
     const paddingValue =
       (!showXAxis && !showYAxis) || (startEndOnly && !showYAxis) ? 0 : 20

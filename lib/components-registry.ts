@@ -136,6 +136,15 @@ export const COMPONENT_SECTIONS: ComponentSection[] = [
         tags: ["Recharts", "Interactive"],
       },
       {
+        title: "Chart Card",
+        href: "/charts/chart-card",
+        description:
+          "The card around every chart, with one place for each action: the title links to the detail screen and the last icon opens a window with the chart and a searchable, exportable table of its data.",
+        shortDescription: "Card with title link and data window",
+        icon: PanelTop,
+        tags: ["Dialog", "Data table", "Export"],
+      },
+      {
         title: "Composition Bar",
         href: "/charts/composition-bar",
         description:

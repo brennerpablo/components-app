@@ -1397,6 +1397,112 @@ import { ComponentDoc } from "@/components/ui/component-doc"
 
 ---
 
+### ChartCard
+
+The card around every chart, with one place for each action: the title links to the detail screen, the chart's controls sit on the right, and the last icon opens a window with the chart and a searchable, exportable table of its data. The button shows up only when there is data.
+
+**Demo:** `localhost:3000/charts/chart-card`
+
+#### Files to copy
+
+```
+components/charts/chart-card/ChartCard.tsx
+components/charts/chart-card/ChartDataTable.tsx
+components/charts/chart-card/labels.ts
+components/charts/chart-card/index.ts
+components/charts/utils/chartData.tsx
+components/charts/utils/chartTable.ts
+```
+
+#### shadcn dependencies
+
+```bash
+npx shadcn@latest add button dialog tooltip
+```
+
+#### npm dependencies
+
+None beyond the ones of `DataTableV2` and of the charts you use.
+
+#### Internal dependencies
+
+| File | Purpose |
+| ---- | ------- |
+| `lib/utils.ts` | `cn()` utility |
+| `components/ui/card` | The card itself |
+| `components/ui/data-table-v2` | The data table in the window |
+
+#### Type augmentations
+
+None.
+
+#### Usage
+
+```tsx
+import { ChartCard } from "@/components/charts/chart-card"
+import { AreaChart } from "@/components/charts/area-chart"
+
+// The expand button appears by itself once the chart has data
+<ChartCard
+  icon={<ChartArea />}
+  title="Revenue by month"
+  value="$918K"
+  valueNote="Dec 2026"
+  detailHref="/revenue"
+  expand={{ attributes: [{ label: "Period", value: "Jan to Dec 2026" }] }}
+>
+  <AreaChart
+    data={data}
+    index="month"
+    categories={["Subscriptions", "Services"]}
+    valueFormatter={compactCurrency}
+  />
+</ChartCard>
+
+// Content that is not a chart of the kit
+<ChartCard title="Routes" expand={{ content: <RoutesTable /> }}>
+  <RoutesMap />
+</ChartCard>
+```
+
+#### Props
+
+| Prop | Type | Default | Description |
+| ---- | ---- | ------- | ----------- |
+| `title` | `string` | — | **Required.** Name of the chart. Also the window's title and the exported file's name. |
+| `children` | `React.ReactNode` | — | **Required.** The chart. Any chart of the kit hands its data to the card by itself. |
+| `icon` | `React.ReactNode` | — | Icon before the title. |
+| `value` | `React.ReactNode` | — | Headline number, above the chart. |
+| `valueNote` | `React.ReactNode` | — | Small text beside the value: a change, a date. |
+| `info` | `React.ReactNode` | — | Tooltip behind an info icon beside the title. |
+| `detailHref` | `string` | — | Screen that details the chart. Turns the title into its link and adds «Open detail» to the window. |
+| `controls` | `React.ReactNode` | — | The chart's own controls, on the right, before the expand button. Repeated in the window. |
+| `expand` | `ChartCardExpand \| false` | — | Window options: `attributes`, `content`, `format`. `false` removes the button. |
+| `loading` | `boolean` | `false` | Skeleton in place of the chart. Hides the expand button. |
+| `emptyMessage` | `string` | — | Text in place of the chart. Hides the expand button. |
+| `footer` | `React.ReactNode` | — | Line below the chart. |
+| `labels` | `Partial<ChartCardLabels>` | English | Texts of the buttons and of the table's columns. |
+| `contentClassName` | `string` | `"h-60"` | Classes of the chart's slot, which carries the height. |
+| `className` | `string` | — | Additional classes on the card. |
+
+**`ChartCardExpand`**
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `attributes` | `{ label: string; value: React.ReactNode }[]` | What the numbers refer to (period, account, date), on top of the window. |
+| `content` | `React.ReactNode` | Replaces the data table. Also turns the button on for content that is not a chart. |
+| `format` | `(value: number) => string` | Formats the table's numbers. Defaults to the chart's formatter, unabbreviated. |
+
+#### Notes
+
+- `AreaChart`, `BarChart`, `DonutChart`, `CompositionBar` and `WaterfallChart` hand over their data with `useRegisterChartData` (`components/charts/utils/chartData.tsx`). A new chart must call it to get the button. It does nothing outside a `ChartCard`.
+- The table sorts by time, newest first, when every label is an ISO date or a month name with a year (English or Portuguese). Slashed numeric dates stay as text, because `03/04/2026` is a different day in each locale.
+- Abbreviated values (`$1.2M`, `R$ 1,2 mi`) are written in full in the table. Pass `expand.format` for any other notation.
+- `DataTableV2` has Portuguese chrome, so the table's toolbar is in Portuguese; `labels` covers the card's own texts and the column titles.
+- The window renders the chart a second time: keep state that both must share outside the chart.
+
+---
+
 ### AreaChart
 
 A Tremor-inspired responsive area chart built on Recharts. Supports single and multi-series data, gradient/solid/no-fill modes, stacked and percentage layouts, an interactive legend with optional horizontal slider, custom tooltips, and click events on dots and legend categories.
@@ -1408,6 +1514,7 @@ A Tremor-inspired responsive area chart built on Recharts. Supports single and m
 ```
 components/charts/area-chart/AreaChart.tsx
 components/charts/area-chart/index.ts
+components/charts/utils/chartData.tsx
 components/charts/utils/chartColors.ts
 components/charts/utils/chartHelpers.ts
 components/charts/utils/MeasuredResponsiveContainer.tsx
@@ -1549,6 +1656,7 @@ A Tremor-inspired responsive bar chart built on Recharts. Supports vertical and 
 ```
 components/charts/bar-chart/BarChart.tsx
 components/charts/bar-chart/index.ts
+components/charts/utils/chartData.tsx
 components/charts/utils/chartColors.ts
 components/charts/utils/chartHelpers.ts
 components/charts/utils/MeasuredResponsiveContainer.tsx
@@ -1670,6 +1778,7 @@ A Tremor-inspired donut and pie chart for visualizing part-to-whole relationship
 ```
 components/charts/donut-chart/DonutChart.tsx
 components/charts/donut-chart/index.ts
+components/charts/utils/chartData.tsx
 components/charts/utils/chartColors.ts
 components/charts/utils/MeasuredResponsiveContainer.tsx
 ```
@@ -1759,7 +1868,7 @@ import { DonutChart } from "@/components/charts/donut-chart"
 - Default size is `h-40 w-40` — override with `className="h-48 w-48"` or any size.
 - Center label is only rendered when `variant="donut"` and `showLabel={true}`.
 - Clicking an active segment deselects it and fires `onValueChange(null)`.
-- Only `chartColors.ts` is required from the utils directory (no axis helpers needed).
+- Only `chartColors.ts` and `chartData.tsx` are required from the utils directory (no axis helpers needed).
 
 ---
 
@@ -1856,6 +1965,7 @@ A waterfall chart explaining how a starting total becomes an ending total throug
 ```
 components/charts/waterfall-chart/WaterfallChart.tsx
 components/charts/waterfall-chart/index.ts
+components/charts/utils/chartData.tsx
 components/charts/utils/chartColors.ts
 components/charts/utils/chartHelpers.ts
 components/charts/utils/MeasuredResponsiveContainer.tsx
@@ -1941,6 +2051,7 @@ A single horizontal stacked bar showing how a total breaks down across categorie
 ```
 components/charts/composition-bar/CompositionBar.tsx
 components/charts/composition-bar/index.ts
+components/charts/utils/chartData.tsx
 components/charts/utils/chartColors.ts
 ```
 
@@ -2030,7 +2141,7 @@ import { CompositionBar } from "@/components/charts/composition-bar"
 - `minSegmentPercent` only changes rendered widths — the legend and tooltip always report the true share.
 - `fillParent` requires the parent to be a flex column with a fixed height for the legend distribution to be visible.
 - The built-in tooltip labels are hardcoded to Portuguese (`Total` / `Participação`). Edit `ChartTooltip` in `CompositionBar.tsx` if you need different copy — there is no `customTooltip` prop.
-- Only `chartColors.ts` is required from the utils directory (no axis helpers needed).
+- Only `chartColors.ts` and `chartData.tsx` are required from the utils directory (no axis helpers needed).
 
 ---
 

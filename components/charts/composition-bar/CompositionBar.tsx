@@ -11,6 +11,7 @@ import {
   getColorClass,
   isHexColor,
 } from "../utils/chartColors"
+import { useRegisterChartData } from "../utils/chartData"
 
 export interface CompositionBarProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
@@ -182,6 +183,14 @@ const CompositionBar = React.forwardRef<HTMLDivElement, CompositionBarProps>(
       className,
       ...rest
     } = props
+
+    useRegisterChartData({
+      kind: "composition",
+      rows: data,
+      index: category,
+      series: [value],
+      format: valueFormatter,
+    })
 
     const { rows, total } = React.useMemo(
       () =>

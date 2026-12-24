@@ -43,6 +43,7 @@ import { MeasuredResponsiveContainer } from "../utils/MeasuredResponsiveContaine
  * `getClassNameFromUnknown` pulls off the tick object.
  */
 const AXIS_TICK_CLASS = "fill-gray-500 dark:fill-gray-300";
+import { useRegisterChartData } from "../utils/chartData"
 import { useOnWindowResize } from "../utils/useOnWindowResize"
 
 type ChartTextSize = "xs" | "sm" | "md" | "lg" | number
@@ -588,6 +589,14 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       ...other
     } = props
 
+    useRegisterChartData({
+      kind: "series",
+      rows: data,
+      index: index,
+      indexTitle: layout === "horizontal" ? xAxisLabel : yAxisLabel,
+      series: categories,
+      format: valueFormatter,
+    })
     const CustomTooltip = customTooltip
     const [legendHeight, setLegendHeight] = React.useState(60)
     const [activeBar, setActiveBar] = React.useState<ActiveBar | undefined>(undefined)

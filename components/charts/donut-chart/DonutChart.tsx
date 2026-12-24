@@ -19,6 +19,7 @@ import {
   getColorClass,
   isHexColor,
 } from "../utils/chartColors"
+import { useRegisterChartData } from "../utils/chartData"
 import { MeasuredResponsiveContainer } from "../utils/MeasuredResponsiveContainer"
 
 const sumNumericArray = (arr: number[]): number =>
@@ -253,6 +254,13 @@ const DonutChart = React.forwardRef<HTMLDivElement, DonutChartProps>(
     },
     forwardedRef,
   ) => {
+    useRegisterChartData({
+      kind: "pie",
+      rows: data,
+      index: category,
+      series: [value],
+      format: valueFormatter,
+    })
     const CustomTooltip = customTooltip
     const [activeIndex, setActiveIndex] = React.useState<number | undefined>(undefined)
     const [hoveredIndex, setHoveredIndex] = React.useState<number | undefined>(undefined)
