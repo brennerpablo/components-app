@@ -3,6 +3,7 @@
 import { Tabs } from "radix-ui";
 import * as React from "react";
 
+import { CountBadge } from "@/components/ui/data-table-v2/count-badge";
 import { cn } from "@/lib/utils";
 
 type TabsVariant = "line" | "solid";
@@ -131,5 +132,9 @@ function TabsContent({
   );
 }
 
-export { TabsRoot as Tabs, TabsContent, TabsList, TabsTrigger };
+function TabsCount({ children }: { children: React.ReactNode }) {
+  return <CountBadge>{children}</CountBadge>;
+}
+
+export { TabsRoot as Tabs, TabsContent, TabsCount, TabsList, TabsTrigger };
 export type { TabsColor, TabsVariant };

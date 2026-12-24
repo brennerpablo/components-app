@@ -4,7 +4,7 @@ import { BarChart2, Settings, User } from "lucide-react";
 
 import { DemoBreadcrumb } from "@/app/_components/DemoBreadcrumb";
 import type { TabsColor } from "@/components/ui/tabs";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsCount, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { TabsDocs } from "./docs";
 
@@ -27,6 +27,7 @@ function DemoTabs({ variant }: { variant: "line" | "solid" }) {
               <TabsTrigger value="account">
                 <User className="size-3.5" />
                 Account
+                <TabsCount>12</TabsCount>
               </TabsTrigger>
               <TabsTrigger value="settings">
                 <Settings className="size-3.5" />

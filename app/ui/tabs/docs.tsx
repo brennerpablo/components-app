@@ -5,11 +5,12 @@ export function TabsDocs() {
     <ComponentDoc
       title="Tabs"
       description="Accessible tabbed navigation built on Radix UI Tabs. Supports line and solid variants with icon support, disabled states, and keyboard navigation."
-      usage={`import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+      usage={`import { Tabs, TabsList, TabsTrigger, TabsCount, TabsContent } from "@/components/ui/tabs"
 
 <Tabs defaultValue="overview">
   <TabsList variant="line">
     <TabsTrigger value="overview">Overview</TabsTrigger>
+    <TabsTrigger value="members">Members <TabsCount>12</TabsCount></TabsTrigger>
     <TabsTrigger value="settings" disabled>Settings</TabsTrigger>
   </TabsList>
   <TabsContent value="overview">Overview content</TabsContent>
@@ -85,6 +86,18 @@ export function TabsDocs() {
               name: "className",
               type: "string",
               description: "Additional CSS classes.",
+            },
+          ],
+        },
+        {
+          title: "TabsCount props",
+          props: [
+            {
+              name: "children",
+              type: "ReactNode",
+              required: true,
+              description:
+                "The count shown next to the tab label, as a gray badge. It looks the same on active and inactive tabs.",
             },
           ],
         },
