@@ -2,6 +2,7 @@ import type { ColumnFiltersState, PaginationState, SortingState } from "@tanstac
 import type * as React from "react";
 import type { ReactNode } from "react";
 
+import type { BadgeProps } from "@/components/ui/badge";
 import type { RowData, SortFnOption } from "@/components/ui/data-table/tanstack";
 import type { ColumnMetadata, FilterConfig } from "@/components/ui/data-table/types";
 
@@ -95,6 +96,14 @@ export type DataTableV2Sections<TData extends RowData> = {
   fallbackSectionId?: string;
 };
 
+export type DataTableV2QuickFilter = {
+  columnId: string;
+  value: string;
+  label?: string;
+  tone?: BadgeProps["variant"];
+  count?: number;
+};
+
 export type DataTableV2Props<TData extends RowData> = {
   data: TData[];
   columnsMetadata: readonly DataTableV2Column<TData>[];
@@ -132,6 +141,12 @@ export type DataTableV2Props<TData extends RowData> = {
     onDelete?: (row: TData) => void;
   };
   renderRowActions?: (row: TData) => ReactNode;
+  rowHref?: (row: TData) => string | null | undefined;
+  onRowOpen?: (row: TData) => void;
+  onRowHover?: (row: TData) => void;
+  quickFilters?: readonly DataTableV2QuickFilter[];
+  loading?: boolean;
+  loadingRows?: number;
   getSubRows?: (row: TData) => TData[] | undefined;
   defaultExpandedDepth?: number;
   maxChildrenPerNode?: number;

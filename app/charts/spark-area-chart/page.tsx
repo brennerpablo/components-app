@@ -63,8 +63,7 @@ export default function SparkAreaChartPage() {
         <p className="text-muted-foreground mb-10">
           A compact, decorative sparkline for stat cards and dense lists — no
           axes, no legend, no tooltip. Fills its parent, so size it with the
-          container (e.g. <code>h-10 w-28</code>). Powered by Recharts,
-          inspired by Tremor.
+          container (e.g. <code>h-10 w-28</code>). Plain SVG, inspired by Tremor.
         </p>
 
         <div className="space-y-12">

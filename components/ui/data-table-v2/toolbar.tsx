@@ -40,6 +40,7 @@ import { exportView } from "./export-view";
 import { type FilterColumn, type FilterCounter, FilterPanel } from "./filter-panel";
 import { countLabel, formatNumberBr } from "./model";
 import { PopoverFrame } from "./popover-frame";
+import { type QuickFilterItem, QuickFilters } from "./quick-filters";
 import { type SortColumn, SortPanel } from "./sort-panel";
 import type { DataTableV2CardView, DataTableV2Controls, DataTableV2RowLabel } from "./types";
 import { ViewSwitch, type ViewSwitchOption } from "./view-switch";
@@ -89,6 +90,8 @@ type ToolbarProps<TData extends RowData> = {
   exportValues?: ReadonlyMap<string, (row: TData) => unknown>;
   onExport?: () => void | Promise<void>;
   pagination?: React.ReactNode;
+  quickFilters?: QuickFilterItem[];
+  onQuickFilter?: (item: QuickFilterItem) => void;
   narrowedCount?: { shown: number; total: number };
   screenControls?: React.ReactNode;
 };
@@ -222,6 +225,8 @@ export function Toolbar<TData extends RowData>({
   exportValues,
   onExport,
   pagination,
+  quickFilters,
+  onQuickFilter,
   narrowedCount,
   screenControls,
 }: ToolbarProps<TData>) {
@@ -389,6 +394,12 @@ export function Toolbar<TData extends RowData>({
       </div>
 
       <div className="ml-auto flex min-w-0 items-center gap-1 max-sm:flex-wrap max-sm:justify-end">
+        {quickFilters?.length && onQuickFilter ? (
+          <>
+            <QuickFilters items={quickFilters} onToggle={onQuickFilter} />
+            <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          </>
+        ) : null}
         {screenControls ? (
           <>
             {screenControls}

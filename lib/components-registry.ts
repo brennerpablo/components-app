@@ -124,7 +124,7 @@ export const COMPONENT_SECTIONS: ComponentSection[] = [
           "A compact decorative sparkline for stat cards and dense lists — no axes, legend, or tooltip. Gradient fill by default; fills its parent container.",
         shortDescription: "Sparkline for stat cards",
         icon: Activity,
-        tags: ["Recharts", "Tremor", "Sparkline"],
+        tags: ["SVG", "Tremor", "Sparkline"],
       },
       {
         title: "Waterfall Chart",

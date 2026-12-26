@@ -269,6 +269,7 @@ export type RowActionCallbacks<TData extends RowData> = {
 export function createActionsColumn<TData extends RowData>(
   callbacks: RowActionCallbacks<TData>,
   render?: (row: TData) => ReactNode,
+  renderOpen?: (row: TData) => ReactNode,
 ): ColumnDef<TData> {
   return createColumnHelper<DataTableFeatures, TData>().display({
     id: ACTIONS_COLUMN_ID,
@@ -281,6 +282,7 @@ export function createActionsColumn<TData extends RowData>(
       renderHeader: () => <span className="sr-only">Ações</span>,
       renderCell: ({ row }) => (
         <div onClick={(e) => e.stopPropagation()} className="flex w-fit">
+          {renderOpen?.(row.original)}
           {render ? (
             render(row.original)
           ) : (

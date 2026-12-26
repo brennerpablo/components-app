@@ -76,6 +76,8 @@ import {
 import { InlinePagination, PaginationBar } from "./pagination-bar";
 import type { PersistableColumn, TableView } from "./persistence";
 import { PopoverFrame } from "./popover-frame";
+import { type QuickFilterItem, quickFilterItems, toggleQuickFilter } from "./quick-filters";
+import { abrirLinha, RowOpen } from "./row-open";
 import { RowToggle } from "./row-toggle";
 import type { SortColumn } from "./sort-panel";
 import { Toolbar } from "./toolbar";
@@ -98,10 +100,16 @@ const NO_FILTERS: ColumnFiltersState = [];
 
 const SOFT_COLOR = "color-mix(in oklab, var(--muted) 50%, var(--background))";
 
+const HOVER_COLOR = "color-mix(in oklab, var(--muted) 30%, var(--background))";
+
+const SURFACE_VARS = { "--dtv2-soft": SOFT_COLOR, "--dtv2-hover": HOVER_COLOR } as React.CSSProperties;
+
+const LARGURAS_DO_SKELETON = ["w-2/3", "w-1/2", "w-3/5", "w-2/5", "w-3/4"] as const;
+
 const VAZIO = <span className="text-muted-foreground/60">—</span>;
 
 const CARD_CELL_CLASS =
-  "border-y border-border bg-background first:rounded-l-lg first:border-l last:rounded-r-lg last:border-r group-hover/row:bg-[var(--dtv2-soft)] group-data-[state=selected]/row:bg-muted";
+  "border-y border-border bg-background first:rounded-l-lg first:border-l last:rounded-r-lg last:border-r group-hover/row:bg-[var(--dtv2-hover)] group-data-[state=selected]/row:bg-muted";
 
 const TREE_INDENT = 20;
 
@@ -110,7 +118,7 @@ const DETAIL_WIDTH = 44;
 const DETAIL_PIN = "sticky left-0 z-[1] min-w-11 max-w-11";
 
 const PINNED_CELL_CLASS =
-  "sticky left-0 z-[1] bg-background shadow-[1px_0_0_0_var(--border)] group-hover/row:bg-[var(--dtv2-soft)] group-data-[state=selected]/row:bg-muted";
+  "sticky left-0 z-[1] bg-background shadow-[1px_0_0_0_var(--border)] group-hover/row:bg-[var(--dtv2-hover)] group-data-[state=selected]/row:bg-muted";
 const PINNED_PHONE_CAP_CLASS = "max-md:max-w-[45vw] max-md:truncate";
 
 export function DataTableV2<TData extends RowData>({
@@ -140,6 +148,12 @@ export function DataTableV2<TData extends RowData>({
   onBulkAction,
   onRowAction,
   renderRowActions,
+  rowHref,
+  onRowOpen,
+  onRowHover,
+  quickFilters,
+  loading = false,
+  loadingRows = 10,
   getSubRows,
   defaultExpandedDepth = 1,
   maxChildrenPerNode,
@@ -381,7 +395,16 @@ export function DataTableV2<TData extends RowData>({
     [narrowing, nodeOverrides, treeDepth, treeNodes],
   );
 
-  const hasRowActions = Boolean(renderRowActions || onRowAction?.onAdd || onRowAction?.onEdit || onRowAction?.onDelete);
+  const hasRowMenu = Boolean(renderRowActions || onRowAction?.onAdd || onRowAction?.onEdit || onRowAction?.onDelete);
+  const opensRows = Boolean(rowHref || onRowOpen);
+  const hasRowActions = hasRowMenu || opensRows;
+  const renderRowOpen = React.useCallback(
+    (row: TData) => {
+      const href = rowHref?.(row);
+      return href || onRowOpen ? <RowOpen href={href} onOpen={() => onRowOpen?.(row)} hidden={hasRowMenu} /> : null;
+    },
+    [rowHref, onRowOpen, hasRowMenu],
+  );
   const onRowActionRef = React.useRef(onRowAction);
   React.useEffect(() => {
     onRowActionRef.current = onRowAction;
@@ -401,12 +424,23 @@ export function DataTableV2<TData extends RowData>({
                 onEdit: hasOnEdit ? (row) => onRowActionRef.current?.onEdit?.(row) : undefined,
                 onDelete: hasOnDelete ? (row) => onRowActionRef.current?.onDelete?.(row) : undefined,
               },
-              renderRowActions,
+              hasRowMenu ? renderRowActions : () => null,
+              opensRows ? renderRowOpen : undefined,
             ),
           ]
         : []),
     ],
-    [enableRowSelection, hasRowActions, hasOnAdd, hasOnEdit, hasOnDelete, renderRowActions],
+    [
+      enableRowSelection,
+      hasRowActions,
+      hasRowMenu,
+      opensRows,
+      hasOnAdd,
+      hasOnEdit,
+      hasOnDelete,
+      renderRowActions,
+      renderRowOpen,
+    ],
   );
   const columns = React.useMemo(() => [...utilityColumns, ...buildV2Columns(metadata)], [utilityColumns, metadata]);
 
@@ -657,6 +691,14 @@ export function DataTableV2<TData extends RowData>({
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the methods are stable; new data arrives through visibleData
     [serverMode, treeMode, getColumn, getCoreRowModel, visibleData],
+  );
+
+  const quickItems = React.useMemo<QuickFilterItem[]>(
+    () =>
+      quickFilters?.length
+        ? quickFilterItems(quickFilters, columnFilters, (id, value) => countFilters([{ id, value: [value] }]))
+        : [],
+    [quickFilters, columnFilters, countFilters],
   );
 
   const removeFilter = (columnId: string) => {
@@ -1040,24 +1082,27 @@ export function DataTableV2<TData extends RowData>({
     const parent = treeMode && row.subRows.length > 0;
     const rootParent = parent && row.depth === 0;
     const odd = striped && rowIndex % 2 === 1;
+    const opens = Boolean(rowHref?.(row.original) || onRowOpen);
+    const selects = enableRowSelection && row.getCanSelect() && !opens;
     const rowName = firstDataColumnId ? String(row.getValue(firstDataColumnId) ?? "") : "";
     return (
       <React.Fragment key={row.id}>
         <tr
           data-state={row.getIsSelected() ? "selected" : undefined}
           data-pinned={hasPinned && row.getIsPinned() ? "top" : undefined}
-          onClick={enableRowSelection && row.getCanSelect() ? () => row.toggleSelected() : undefined}
+          onClick={opens ? abrirLinha : selects ? () => row.toggleSelected() : undefined}
+          onMouseEnter={onRowHover ? () => onRowHover(row.original) : undefined}
           className={cn(
             "group/row transition-colors",
             rowStyle === "lines" && "border-b border-muted last:border-b-0",
             divided && "border-b border-border last:border-b-0",
             !cards && "data-[state=selected]:bg-muted",
-            !cards && (striped || rootParent ? "hover:bg-muted" : "hover:bg-[var(--dtv2-soft)]"),
+            !cards && (striped || rootParent ? "hover:bg-muted" : "hover:bg-[var(--dtv2-hover)]"),
             odd && SOFT_SURFACE,
             rootParent && cn(SOFT_SURFACE, "border-border font-semibold"),
             detailOpen && "border-b-0",
             cards ? (compact ? "h-11" : "h-14") : compact ? "h-8" : "h-10",
-            enableRowSelection && row.getCanSelect() && "cursor-pointer",
+            (opens || selects) && "cursor-pointer",
             hasPinned && row.getIsPinned() && SOFT_SURFACE,
           )}
         >
@@ -1211,6 +1256,34 @@ export function DataTableV2<TData extends RowData>({
     </tr>
   );
 
+  const renderLoadingCards = () =>
+    Array.from({ length: loadingRows }, (_, cartao) => (
+      <div
+        key={`carregando:${cartao}`}
+        aria-hidden
+        className={cn("animate-pulse rounded-lg border border-border bg-muted/30", cardView === "list" ? "h-14" : "h-36")}
+      />
+    ));
+
+  const renderLoadingRows = () =>
+    Array.from({ length: loadingRows }, (_, linha) => (
+      <tr key={`carregando:${linha}`} aria-hidden className={cn("border-b border-muted last:border-b-0", compact ? "h-8" : "h-10")}>
+        {detailMode ? <td /> : null}
+        {visibleColumns.map((column, coluna) => (
+          <td key={column.id} className="px-3 align-middle">
+            {metaById.has(column.id) ? (
+              <div
+                className={cn(
+                  "h-2.5 min-w-10 animate-pulse rounded bg-muted",
+                  LARGURAS_DO_SKELETON[(linha + coluna) % LARGURAS_DO_SKELETON.length],
+                )}
+              />
+            ) : null}
+          </td>
+        ))}
+      </tr>
+    ));
+
   const renderBody = () => {
     if (sectionConfig && sectionGroups) {
       return sectionConfig.items.flatMap((section) => {
@@ -1250,7 +1323,7 @@ export function DataTableV2<TData extends RowData>({
         ref={rootRef}
         data-table-v2=""
         data-density={density}
-        style={{ "--dtv2-soft": SOFT_COLOR } as React.CSSProperties}
+        style={SURFACE_VARS}
         className={cn(
           "flex min-w-0 flex-col text-foreground transition-opacity duration-300",
           frame === "card" ? "overflow-hidden rounded-lg border border-border bg-background shadow-xs" : "gap-3",
@@ -1345,6 +1418,8 @@ export function DataTableV2<TData extends RowData>({
             tableName={tableName}
             exportValues={exportValues}
             narrowedCount={narrowedCount}
+            quickFilters={quickItems}
+            onQuickFilter={(item) => setColumnFilters((prev) => toggleQuickFilter(prev, item))}
             screenControls={toolbarControls}
             pagination={
               inlinePagination && paginates ? (
@@ -1409,7 +1484,7 @@ export function DataTableV2<TData extends RowData>({
         {hasBar && barPosition !== "bottom" && (!inlinePagination || hasSelection) ? renderBar("top") : null}
 
         {gridMode ? (
-          rows.length ? (
+          loading || rows.length ? (
             <div
               data-card-view={cardView}
               className={cn("@container grid", cardView === "list" ? "gap-2" : "gap-4", frame === "card" && "p-3")}
@@ -1421,9 +1496,11 @@ export function DataTableV2<TData extends RowData>({
                     }
               }
             >
-              {rows.map((row) => (
-                <React.Fragment key={row.id}>{renderCard?.(row.original, cardView)}</React.Fragment>
-              ))}
+              {loading
+                ? renderLoadingCards()
+                : rows.map((row) => (
+                    <React.Fragment key={row.id}>{renderCard?.(row.original, cardView)}</React.Fragment>
+                  ))}
             </div>
           ) : (
             <div className="flex h-24 items-center justify-center text-xs text-muted-foreground">{emptyMessage}</div>
@@ -1446,7 +1523,9 @@ export function DataTableV2<TData extends RowData>({
               <thead ref={headRef}>{headerRows}</thead>
               <tbody onMouseOver={showFullText}>
                 {summaryRow && summaryRow.position === "top" && rows.length ? renderSummary(summaryRow.label) : null}
-                {rows.length ? (
+                {loading ? (
+                  renderLoadingRows()
+                ) : rows.length ? (
                   renderBody()
                 ) : (
                   <tr>
@@ -1481,7 +1560,7 @@ export function DataTableV2<TData extends RowData>({
             containerRef={rootRef}
             tableRef={tableRef}
             headerRef={headRef}
-            style={{ "--dtv2-soft": SOFT_COLOR } as React.CSSProperties}
+            style={SURFACE_VARS}
             zIndex={isFullscreen ? 51 : 30}
             offsetTop={stickyHeaderOffset}
             sortable={false}

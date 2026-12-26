@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { DemoBreadcrumb } from "@/app/_components/DemoBreadcrumb";
 import { DataTableV2, type DataTableV2Column } from "@/components/ui/data-table-v2";
+import { ValorComReferencia } from "@/components/ui/valor-com-referencia";
 
 import { CLASSES, type Fundo, FUNDOS, SITUACOES } from "./data";
 import { DataTableV2Docs } from "./docs";
@@ -43,7 +44,7 @@ const columns: DataTableV2Column<Fundo>[] = [
     title: "Situação",
     type: "text",
     options: SITUACOES,
-    filters: { select: true },
+    filters: { checkbox: true },
     formatter: (v) => SITUACOES.find((o) => o.value === v)?.label ?? String(v),
   },
   {
@@ -88,6 +89,8 @@ const columns: DataTableV2Column<Fundo>[] = [
     filters: { date: true },
   },
 ];
+
+const FILTROS_RAPIDOS = [{ columnId: "situacao", value: "liquidacao", label: "Em liquidação", tone: "warning" as const }];
 
 const nomes = (rows: Fundo[]) => (rows.length === 1 ? rows[0].nome : `${rows.length} fundos`);
 
@@ -135,8 +138,19 @@ export default function DataTableV2Page() {
             onEdit: (row) => toast(`Editar ${row.nome}`),
             onDelete: (row) => toast(`Excluir ${row.nome}`),
           }}
+          onRowOpen={(row) => toast(`Abrir ${row.nome}`)}
+          quickFilters={FILTROS_RAPIDOS}
           footerNote="Dados fictícios, só para exemplo."
         />
+
+        <h2 className="mt-8 mb-2 text-sm font-semibold">Carregando</h2>
+        <DataTableV2<Fundo> data={[]} columnsMetadata={columns} loading loadingRows={3} enableToolbar={false} />
+
+        <h2 className="mt-8 mb-2 text-sm font-semibold">Valor com referência</h2>
+        <div className="flex gap-6 text-sm">
+          <ValorComReferencia valor="98,4%" referencia="máx. 100%" fora={false} />
+          <ValorComReferencia valor="102,1%" referencia="máx. 100%" fora />
+        </div>
 
         <DataTableV2Docs />
       </div>
